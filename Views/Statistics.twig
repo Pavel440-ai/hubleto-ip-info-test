@@ -1,0 +1,78 @@
+<h1 class="app-main-title">IP Statistics</h1>
+
+<div class="mb-4">
+  <a href="/ipinfotest" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Home</a>
+</div>
+
+{% if viewParams.error %}
+  <div class="alert alert-danger">{{ viewParams.error }}</div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="card-header">
+    <i class="fas fa-chart-pie"></i> Overview
+  </div>
+  <div class="card-body">
+    <h3>Total Saved IPs: <strong>{{ viewParams.totalCount }}</strong></h3>
+  </div>
+</div>
+
+<div class="grid md:grid-cols-2 gap-4">
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-flag"></i> By Country
+    </div>
+    <div class="card-body">
+      {% if viewParams.countryStats|length > 0 %}
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Country</th>
+              <th>Code</th>
+              <th>Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for stat in viewParams.countryStats %}
+              <tr>
+                <td>{{ stat.country }}</td>
+                <td>{{ stat.country_code }}</td>
+                <td><strong>{{ stat.count }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="text-muted">No data available</p>
+      {% endif %}
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-clock"></i> By Timezone
+    </div>
+    <div class="card-body">
+      {% if viewParams.timezoneStats|length > 0 %}
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Timezone</th>
+              <th>Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for stat in viewParams.timezoneStats %}
+              <tr>
+                <td>{{ stat.timezone }}</td>
+                <td><strong>{{ stat.count }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="text-muted">No data available</p>
+      {% endif %}
+    </div>
+  </div>
+</div>

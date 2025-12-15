@@ -1,0 +1,222 @@
+<h1 class="app-main-title">IP Info Test</h1>
+
+<div class="grid md:grid-cols-3 gap-4 mb-4">
+  <a href="/ipinfotest" class="card hover:shadow-lg">
+    <div class="card-body text-center">
+      <i class="fas fa-home fa-2x mb-2" style="color: #3b82f6;"></i>
+      <h3 class="font-bold">Home</h3>
+      <p class="text-sm">IP Lookup</p>
+    </div>
+  </a>
+  <a href="/ipinfotest/favorites" class="card hover:shadow-lg">
+    <div class="card-body text-center">
+      <i class="fas fa-star fa-2x mb-2" style="color: #eab308;"></i>
+      <h3 class="font-bold">Favorites</h3>
+      <p class="text-sm">Saved IPs</p>
+    </div>
+  </a>
+  <a href="/ipinfotest/statistics" class="card hover:shadow-lg">
+    <div class="card-body text-center">
+      <i class="fas fa-chart-bar fa-2x mb-2" style="color: #22c55e;"></i>
+      <h3 class="font-bold">Statistics</h3>
+      <p class="text-sm">View Stats</p>
+    </div>
+  </a>
+</div>
+
+<div class="grid md:grid-cols-2 gap-4">
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-globe"></i> Your IP Information
+    </div>
+    <div class="card-body">
+      <p><strong>Your IP Address:</strong> {{ viewParams.clientIp|default('172.20.0.1') }}</p>
+      <p><strong>Current Time:</strong> {{ viewParams.now|default('N/A') }}</p>
+      
+      {% if viewParams.ipInfo %}
+        <hr class="my-3">
+        <h3 class="font-bold mb-2">IP Details:</h3>
+        {% if viewParams.ipInfo.city %}
+          <p><strong>City:</strong> {{ viewParams.ipInfo.city }}</p>
+        {% endif %}
+        {% if viewParams.ipInfo.region %}
+          <p><strong>Region:</strong> {{ viewParams.ipInfo.region }}</p>
+        {% endif %}
+        {% if viewParams.ipInfo.country %}
+          <p><strong>Country:</strong> {{ viewParams.ipInfo.country }}</p>
+        {% endif %}
+        {% if viewParams.ipInfo.loc %}
+          <p><strong>Location:</strong> {{ viewParams.ipInfo.loc }}</p>
+        {% endif %}
+        {% if viewParams.ipInfo.org %}
+          <p><strong>Organization:</strong> {{ viewParams.ipInfo.org }}</p>
+        {% endif %}
+        {% if viewParams.ipInfo.timezone %}
+          <p><strong>Timezone:</strong> {{ viewParams.ipInfo.timezone }}</p>
+        {% endif %}
+      {% else %}
+        <div class="alert alert-warning mt-3">
+          Could not retrieve IP information. This may be because you're using localhost.
+        </div>
+      {% endif %}
+      
+      <hr class="my-4">
+      
+      <h3 class="font-bold mb-3"><i class="fas fa-search"></i> Lookup Any IP Address</h3>
+      <div class="flex gap-2 mb-3">
+        <input type="text" id="ip-input" class="form-control" placeholder="Enter IP address (e.g., 8.8.8.8)" style="flex: 1;">
+        <button onclick="lookupIp()" class="btn btn-primary">
+          <i class="fas fa-search"></i> Lookup
+        </button>
+      </div>
+      
+      <div class="mb-3">
+        <strong>Quick examples:</strong><br>
+        <button onclick="setIp('8.8.8.8')" class="btn btn-sm btn-secondary mt-1">Google DNS</button>
+        <button onclick="setIp('1.1.1.1')" class="btn btn-sm btn-secondary mt-1">Cloudflare</button>
+        <button onclick="setIp('208.67.222.222')" class="btn btn-sm btn-secondary mt-1">OpenDNS</button>
+        <button onclick="setIp('77.88.8.8')" class="btn btn-sm btn-secondary mt-1">Yandex</button>
+        <button onclick="setIp('9.9.9.9')" class="btn btn-sm btn-secondary mt-1">Quad9</button>
+      </div>
+      
+      <div id="ip-result"></div>
+      
+      <script>
+        function setIp(ip) {
+          document.getElementById('ip-input').value = ip;
+          lookupIp();
+        }
+        
+        async function lookupIp() {
+          const ip = document.getElementById('ip-input').value.trim();
+          const resultDiv = document.getElementById('ip-result');
+          
+          if (!ip) {
+            resultDiv.innerHTML = '<div class="alert alert-danger">Please enter an IP address</div>';
+            return;
+          }
+          
+          resultDiv.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin fa-2x"></i><br>Loading...</div>';
+          
+          try {
+            const response = await fetch('/ipinfotest/api/lookup?ip=' + encodeURIComponent(ip));
+            const data = await response.json();
+            
+            if (data.success) {
+              window.currentIpData = data.data;
+              
+              let html = '<div class="alert alert-success mb-3">';
+              html += '<i class="fas fa-check-circle"></i> IP information retrieved! ';
+              html += '<button onclick="saveToFavorites()" class="btn btn-sm btn-warning" id="save-btn" style="float:right;">';
+              html += '<i class="fas fa-star"></i> Save to Favorites</button>';
+              html += '</div>';
+              
+              html += '<table class="table table-bordered mb-3">';
+              html += '<tr><td width="30%"><strong>IP</strong></td><td>' + (data.data.ip || 'N/A') + '</td></tr>';
+              html += '<tr><td><strong>Country</strong></td><td>' + (data.data.country || 'N/A') + ' (' + (data.data.countryCode || '') + ')</td></tr>';
+              html += '<tr><td><strong>Region</strong></td><td>' + (data.data.region || 'N/A') + '</td></tr>';
+              html += '<tr><td><strong>City</strong></td><td>' + (data.data.city || 'N/A') + '</td></tr>';
+              html += '<tr><td><strong>ZIP</strong></td><td>' + (data.data.zip || 'N/A') + '</td></tr>';
+              html += '<tr><td><strong>Timezone</strong></td><td>' + (data.data.timezone || 'N/A') + '</td></tr>';
+              html += '<tr><td><strong>ISP</strong></td><td>' + (data.data.isp || 'N/A') + '</td></tr>';
+              html += '<tr><td><strong>Organization</strong></td><td>' + (data.data.org || 'N/A') + '</td></tr>';
+              html += '</table>';
+              
+              html += '<details><summary class="cursor-pointer font-bold">Show Raw JSON</summary>';
+              html += '<pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 8px; overflow-x: auto; margin-top: 10px;">';
+              html += JSON.stringify(data.data, null, 2);
+              html += '</pre></details>';
+              
+              resultDiv.innerHTML = html;
+            } else {
+              resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Error: ' + (data.error || 'Unknown error') + '</div>';
+            }
+          } catch (err) {
+            resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Network error: ' + err.message + '</div>';
+          }
+        }
+        
+        async function saveToFavorites() {
+          if (!window.currentIpData) return;
+          
+          const btn = document.getElementById('save-btn');
+          btn.disabled = true;
+          btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+          
+          try {
+            const response = await fetch('/ipinfotest/api/save-favorite', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify(window.currentIpData)
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+              btn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+              btn.className = 'btn btn-sm btn-success';
+            } else {
+              btn.innerHTML = '<i class="fas fa-times"></i> Error';
+              btn.disabled = false;
+            }
+          } catch (err) {
+            btn.innerHTML = '<i class="fas fa-times"></i> Error';
+            btn.disabled = false;
+          }
+        }
+        
+        document.getElementById('ip-input').addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') lookupIp();
+        });
+      </script>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-info-circle"></i> About This App
+    </div>
+    <div class="card-body">
+      <p>This application displays information about your IP address using the ipinfo.io API.</p>
+      <br/>
+      <div class="alert alert-info">
+        Visit <a href="https://developer.hubleto.com" target="_blank">https://developer.hubleto.com</a> to learn how to develop your custom apps.
+      </div>
+    </div>
+  </div>
+</div>
+
+{# DO NOT DELETE FOLLOWING LINE, OR `php hubleto` WILL NOT GENERATE CODE HERE #}
+{# @hubleto-cli:buttons #}
+
+{#
+<div class="grid md:grid-cols-2 gap-2">
+  <div class="card">
+    <div class="card-header">
+      IpInfoTest
+    </div>
+    <div class="card-body">
+      Current date and time is <b>{{ viewParams.now }}</b>.<br/>
+      <br/>
+      <div class="mt-2">
+        <a class="btn btn-primary" href="ipinfotest/contacts">
+          <span class="icon"><i class="fas fa-user"></i></span>
+          <span class="text">{{ translate("Go to contacts") }}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      App info
+    </div>
+    <div class="card-body">
+      This app was generated by <code class="bg-gray-100 p-1 font-bold">php hubleto app create Hubleto\App\Custom\IpInfoTest</code> command on 2025-12-15 11:02:35.<br/>
+      <br/>
+      <div class="alert alert-info">
+        Visit <a href="https://developer.hubleto.com" target="_blank">https://developer.hubleto.com</a> to learn how to develop your custom apps.
+      </div>
+    </div>
+  </div>
+</div>
+#}
